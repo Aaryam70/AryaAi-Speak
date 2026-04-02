@@ -10,26 +10,28 @@
         .app-container { width: 95%; max-width: 800px; background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border-radius: 30px; padding: 30px; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 25px 50px rgba(0,0,0,0.5); text-align: center; }
         .ai-logo { width: 70px; height: 70px; background: linear-gradient(45deg, var(--primary), var(--secondary)); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 35px; box-shadow: 0 0 20px var(--primary); animation: pulse 2s infinite; }
         @keyframes pulse { 0% { transform: scale(1); } 70% { transform: scale(1.05); } 100% { transform: scale(1); } }
-        .highlight { background: #ffeb3b; color: #000; border-radius: 4px; padding: 0 2px; }
-        #textDisplay { width: 100%; height: 180px; background: rgba(0, 0, 0, 0.3); border-radius: 15px; padding: 15px; margin-bottom: 15px; overflow-y: auto; text-align: left; line-height: 1.6; font-size: 18px; border: 1px solid rgba(255, 255, 255, 0.1); white-space: pre-wrap; outline: none; }
-        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-top: 15px; }
+        .highlight { background: #ffeb3b; color: #000; border-radius: 4px; padding: 0 2px; transition: background 0.2s; }
+        #textDisplay { width: 100%; height: 200px; background: rgba(0, 0, 0, 0.3); border-radius: 15px; padding: 15px; margin-bottom: 15px; overflow-y: auto; text-align: left; line-height: 1.6; font-size: 18px; border: 1px solid rgba(255, 255, 255, 0.1); white-space: pre-wrap; outline: none; }
+        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 15px; }
         button { padding: 12px; border: none; border-radius: 12px; background: rgba(255, 255, 255, 0.1); color: white; font-weight: 600; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 5px; }
         button:hover { background: var(--secondary); transform: translateY(-2px); }
         .btn-main { background: linear-gradient(to right, #00f2fe, #4facfe); color: #000; }
         .sliders { display: flex; flex-wrap: wrap; gap: 15px; margin: 15px 0; background: rgba(255,255,255,0.03); padding: 12px; border-radius: 15px; }
         .slider-group { flex: 1; min-width: 120px; }
         input[type="range"] { width: 100%; accent-color: var(--primary); }
-        .visualizer { display: flex; justify-content: center; align-items: flex-end; gap: 3px; height: 25px; margin-bottom: 10px; opacity: 0; }
+        .visualizer { display: flex; justify-content: center; align-items: flex-end; gap: 3px; height: 25px; margin-bottom: 10px; opacity: 0; transition: 0.3s; }
         .visualizer.active { opacity: 1; }
         .bar { width: 4px; background: var(--primary); border-radius: 2px; animation: bounce 1s infinite alternate; }
         @keyframes bounce { from { height: 5px; } to { height: 20px; } }
         select { width: 100%; padding: 12px; border-radius: 12px; background: #1e293b; color: white; border: 1px solid var(--primary); margin-bottom: 10px; }
+        #pdfLoader { color: var(--primary); font-size: 14px; margin-bottom: 10px; font-weight: bold; }
     </style>
 </head>
 <body>
 <div class="app-container">
     <div class="ai-logo">🎙️</div>
     <h2>AryaAi Speak Pro</h2>
+    <div id="pdfLoader" style="display:none;">⏳ फाइल पढ़ी जा रही है...</div>
     <div class="visualizer" id="visualizer">
         <div class="bar" style="animation-delay: 0.1s"></div>
         <div class="bar" style="animation-delay: 0.3s"></div>
@@ -37,13 +39,12 @@
         <div class="bar" style="animation-delay: 0.4s"></div>
     </div>
     <select id="voiceSelect">
-        <option value="hi-Girl">Hindi - Young Girl</option>
-        <option value="hi-Boy">Hindi - Young Boy</option>
+        <option value="hi-Girl">Hindi - Sweet Voice</option>
         <option value="en-Girl">English - Young Girl</option>
-        <option value="mai-Girl">Maithili (Sweet)</option>
         <option value="ru-Girl">Russian - Young Girl</option>
+        <option value="mai-Girl">Maithili Base (Soft)</option>
     </select>
-    <div id="textDisplay" contenteditable="true">यहाँ अपने नोट्स पेस्ट करें...</div>
+    <div id="textDisplay" contenteditable="true">यहाँ अपने नोट्स पेस्ट करें या PDF अपलोड करें...</div>
     <div class="sliders">
         <div class="slider-group">
             <label>Speed: <span id="speedLabel">1.0</span>x</label>
@@ -54,8 +55,7 @@
             <input type="range" id="pitch" min="0.5" max="2" step="0.1" value="1.2">
         </div>
     </div>
-    <div class="controls">
-        <button onclick="stop()">⏪ Reset</button>
+    <div class="controls" id="btnGroup">
         <button class="btn-main" onclick="speak()">▶ Play</button>
         <button onclick="pause()">⏸ Pause</button>
         <button onclick="stop()">⏹ Stop</button>
@@ -66,6 +66,7 @@
     let utterance = new SpeechSynthesisUtterance();
     let originalText = "";
 
+    // 3. Highlight Logic
     utterance.onboundary = (event) => {
         if (event.name === 'word') {
             const text = originalText;
@@ -110,6 +111,54 @@
     document.getElementById('speed').oninput = function() { document.getElementById('speedLabel').innerText = this.value; };
     document.getElementById('pitch').oninput = function() { document.getElementById('pitchLabel').innerText = this.value; };
     utterance.onend = () => document.getElementById('visualizer').classList.remove('active');
+        // 4. Large PDF Support Logic
+    const pdfScript = document.createElement('script');
+    pdfScript.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    document.head.appendChild(pdfScript);
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.pdf';
+    fileInput.style.display = 'none';
+    document.body.appendChild(fileInput);
+
+    const uploadBtn = document.createElement('button');
+    uploadBtn.innerHTML = "📂 Upload PDF";
+    uploadBtn.style.background = "linear-gradient(45deg, #ff416c, #ff4b2b)";
+    uploadBtn.onclick = () => fileInput.click();
+    document.getElementById('btnGroup').appendChild(uploadBtn);
+
+    fileInput.onchange = async (e) => {
+        const file = e.target.files[0];
+        const loader = document.getElementById('pdfLoader');
+        if (file) {
+            loader.style.display = "block";
+            document.getElementById('textDisplay').innerText = "प्रतीक्षा करें...";
+            const reader = new FileReader();
+            reader.onload = async function() {
+                try {
+                    const typedarray = new Uint8Array(this.result);
+                    const pdfjsLib = window['pdfjs-dist/build/pdf'];
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                    const pdf = await pdfjsLib.getDocument({data: typedarray}).promise;
+                    let fullText = "";
+                    for (let i = 1; i <= Math.min(pdf.numPages, 500); i++) {
+                        const page = await pdf.getPage(i);
+                        const content = await page.getTextContent();
+                        fullText += content.items.map(item => item.str).join(" ") + "\n\n";
+                        if(i % 10 === 0) loader.innerText = `⏳ पढ़ा जा रहा है: ${i} / ${pdf.numPages} पेज...`;
+                    }
+                    document.getElementById('textDisplay').innerText = fullText;
+                    originalText = fullText;
+                    loader.style.display = "none";
+                } catch (err) {
+                    alert("Error reading PDF: " + err.message);
+                    loader.style.display = "none";
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+    };
 </script>
 </body>
 </html>
