@@ -1,126 +1,115 @@
 <!DOCTYPE html>
-<html>
+<html lang="hi">
 <head>
-<meta charset="UTF-8">
-<title>AryaAi Speak Pro</title>
-
-<!-- PDF + OCR -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
-
-<style>
-body{
-  font-family:sans-serif;
-  padding:20px;
-  background:#eef;
-}
-textarea{
-  width:100%;
-  height:180px;
-  margin-top:10px;
-}
-button,select{
-  padding:10px;
-  margin:5px;
-  border:none;
-  border-radius:5px;
-  background:#007bff;
-  color:white;
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AryaAi Speak Pro</title>
+    <style>
+        :root { --primary: #00f2fe; --secondary: #4facfe; --bg: #0f172a; }
+        body { font-family: 'Poppins', sans-serif; background: radial-gradient(circle at top right, #1e293b, #0f172a); color: white; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .app-container { width: 95%; max-width: 800px; background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border-radius: 30px; padding: 30px; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 25px 50px rgba(0,0,0,0.5); text-align: center; }
+        .ai-logo { width: 70px; height: 70px; background: linear-gradient(45deg, var(--primary), var(--secondary)); border-radius: 50%; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 35px; box-shadow: 0 0 20px var(--primary); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 70% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .highlight { background: #ffeb3b; color: #000; border-radius: 4px; padding: 0 2px; }
+        #textDisplay { width: 100%; height: 180px; background: rgba(0, 0, 0, 0.3); border-radius: 15px; padding: 15px; margin-bottom: 15px; overflow-y: auto; text-align: left; line-height: 1.6; font-size: 18px; border: 1px solid rgba(255, 255, 255, 0.1); white-space: pre-wrap; outline: none; }
+        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-top: 15px; }
+        button { padding: 12px; border: none; border-radius: 12px; background: rgba(255, 255, 255, 0.1); color: white; font-weight: 600; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        button:hover { background: var(--secondary); transform: translateY(-2px); }
+        .btn-main { background: linear-gradient(to right, #00f2fe, #4facfe); color: #000; }
+        .sliders { display: flex; flex-wrap: wrap; gap: 15px; margin: 15px 0; background: rgba(255,255,255,0.03); padding: 12px; border-radius: 15px; }
+        .slider-group { flex: 1; min-width: 120px; }
+        input[type="range"] { width: 100%; accent-color: var(--primary); }
+        .visualizer { display: flex; justify-content: center; align-items: flex-end; gap: 3px; height: 25px; margin-bottom: 10px; opacity: 0; }
+        .visualizer.active { opacity: 1; }
+        .bar { width: 4px; background: var(--primary); border-radius: 2px; animation: bounce 1s infinite alternate; }
+        @keyframes bounce { from { height: 5px; } to { height: 20px; } }
+        select { width: 100%; padding: 12px; border-radius: 12px; background: #1e293b; color: white; border: 1px solid var(--primary); margin-bottom: 10px; }
+    </style>
 </head>
-
 <body>
-
-<h2>🎙️ AryaAi Speak Pro</h2>
-
-<input type="file" id="file"><br>
-
-<select id="voiceSelect"></select><br>
-
-<textarea id="text" placeholder="Yahan text ayega..."></textarea><br>
-
-<button onclick="play()">▶ Play</button>
-<button onclick="pause()">⏸ Pause</button>
-<button onclick="stop()">⏹ Stop</button>
-<button onclick="downloadAudio()">⬇ Download</button>
-
+<div class="app-container">
+    <div class="ai-logo">🎙️</div>
+    <h2>AryaAi Speak Pro</h2>
+    <div class="visualizer" id="visualizer">
+        <div class="bar" style="animation-delay: 0.1s"></div>
+        <div class="bar" style="animation-delay: 0.3s"></div>
+        <div class="bar" style="animation-delay: 0.2s"></div>
+        <div class="bar" style="animation-delay: 0.4s"></div>
+    </div>
+    <select id="voiceSelect">
+        <option value="hi-Girl">Hindi - Young Girl</option>
+        <option value="hi-Boy">Hindi - Young Boy</option>
+        <option value="en-Girl">English - Young Girl</option>
+        <option value="mai-Girl">Maithili (Sweet)</option>
+        <option value="ru-Girl">Russian - Young Girl</option>
+    </select>
+    <div id="textDisplay" contenteditable="true">यहाँ अपने नोट्स पेस्ट करें...</div>
+    <div class="sliders">
+        <div class="slider-group">
+            <label>Speed: <span id="speedLabel">1.0</span>x</label>
+            <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
+        </div>
+        <div class="slider-group">
+            <label>Pitch: <span id="pitchLabel">1.2</span></label>
+            <input type="range" id="pitch" min="0.5" max="2" step="0.1" value="1.2">
+        </div>
+    </div>
+    <div class="controls">
+        <button onclick="stop()">⏪ Reset</button>
+        <button class="btn-main" onclick="speak()">▶ Play</button>
+        <button onclick="pause()">⏸ Pause</button>
+        <button onclick="stop()">⏹ Stop</button>
+    </div>
+</div>
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    let synth = window.speechSynthesis;
+    let utterance = new SpeechSynthesisUtterance();
+    let originalText = "";
 
-const fileInput = document.getElementById("file");
-const textBox = document.getElementById("text");
-const voiceSelect = document.getElementById("voiceSelect");
+    utterance.onboundary = (event) => {
+        if (event.name === 'word') {
+            const text = originalText;
+            const word = event.charIndex;
+            const length = event.charLength;
+            const before = text.substring(0, word);
+            const current = text.substring(word, word + length);
+            const after = text.substring(word + length);
+            document.getElementById('textDisplay').innerHTML = 
+                `${before}<span class="highlight">${current}</span>${after}`;
+        }
+    };
 
-let voices = [];
+    function speak() {
+        synth.cancel();
+        originalText = document.getElementById('textDisplay').innerText;
+        utterance.text = originalText;
+        utterance.rate = document.getElementById('speed').value;
+        utterance.pitch = document.getElementById('pitch').value;
 
-function loadVoices(){
-  voices = speechSynthesis.getVoices();
-  voiceSelect.innerHTML = "";
-  voices.forEach((v,i)=>{
-    let option = document.createElement("option");
-    option.value = i;
-    option.text = v.name + " (" + v.lang + ")";
-    voiceSelect.appendChild(option);
-  });
-}
+        const voicePref = document.getElementById('voiceSelect').value;
+        if(voicePref.includes("hi")) utterance.lang = 'hi-IN';
+        else if(voicePref.includes("en")) utterance.lang = 'en-US';
+        else if(voicePref.includes("ru")) utterance.lang = 'ru-RU';
+        else utterance.lang = 'hi-IN'; 
 
-speechSynthesis.onvoiceschanged = loadVoices;
-
-fileInput.onchange = async (e)=>{
-  let file = e.target.files[0];
-  if(!file) return;
-
-  let name = file.name.toLowerCase();
-
-  // PDF
-  if(name.endsWith(".pdf")){
-    let data = await file.arrayBuffer();
-    let pdf = await pdfjsLib.getDocument({data}).promise;
-
-    let text = "";
-
-    for(let i=1;i<=pdf.numPages;i++){
-      let page = await pdf.getPage(i);
-      let content = await page.getTextContent();
-      text += content.items.map(s=>s.str).join(" ");
+        document.getElementById('visualizer').classList.add('active');
+        synth.speak(utterance);
     }
 
-    textBox.value = text;
-  }
+    function pause() { 
+        if(synth.paused) synth.resume();
+        else synth.pause(); 
+    }
+    
+    function stop() { 
+        synth.cancel(); 
+        document.getElementById('visualizer').classList.remove('active');
+        document.getElementById('textDisplay').innerHTML = originalText || document.getElementById('textDisplay').innerText;
+    }
 
-  // IMAGE OCR
-  else if(file.type.startsWith("image")){
-    let { data:{text} } = await Tesseract.recognize(file,'eng');
-    textBox.value = text;
-  }
-
-  // TEXT FILE
-  else{
-    textBox.value = await file.text();
-  }
-}
-
-// PLAY
-function play(){
-  let msg = new SpeechSynthesisUtterance(textBox.value);
-  let selectedVoice = voices[voiceSelect.value];
-  msg.voice = selectedVoice;
-  msg.rate = 1;
-  msg.pitch = 1;
-  speechSynthesis.speak(msg);
-}
-
-// CONTROLS
-function pause(){ speechSynthesis.pause(); }
-function stop(){ speechSynthesis.cancel(); }
-
-// FAKE DOWNLOAD (browser limitation workaround)
-function downloadAudio(){
-  alert("⚠️ Direct audio download browser me possible nahi hai.\nAdvanced version me server lagana padega (next step).");
-}
+    document.getElementById('speed').oninput = function() { document.getElementById('speedLabel').innerText = this.value; };
+    document.getElementById('pitch').oninput = function() { document.getElementById('pitchLabel').innerText = this.value; };
+    utterance.onend = () => document.getElementById('visualizer').classList.remove('active');
 </script>
-
 </body>
 </html>
